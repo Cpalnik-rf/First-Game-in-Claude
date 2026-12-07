@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Купюра-кликер</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Rubik:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--card:#151515;--line:#2b2b2b;--text:#f1efe9;--dim:#8f8c86;--green:#5fd39a;--gold:#e8b84a;--serif:"Playfair Display",Georgia,"Times New Roman",serif;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;background:#000;color:var(--text);font-family:Rubik,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+button{font-family:inherit;cursor:pointer}
+#app{height:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column}
+header{position:relative;z-index:11;padding:16px 16px 4px;text-align:center}
+#money{font-family:var(--serif);font-weight:900;font-size:clamp(34px,11vw,52px);line-height:1.1;color:var(--green);font-variant-numeric:lining-nums}
+#per{color:var(--dim);font-size:14px;margin-top:4px}
+#chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;min-height:30px;margin-top:10px}
+.chip{background:#241c08;border:1px solid #5b4712;border-radius:999px;padding:4px 11px;font-size:13px}
+.chip b{color:var(--gold);margin-right:5px}
+#stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+#bill{--b1:#1c5a2a;--b2:#4caf62;position:relative;width:min(86vw,360px);aspect-ratio:2.1/1;border-radius:12px;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;
+ background:radial-gradient(circle at 18% 26%,rgba(255,255,255,.24),transparent 42%),radial-gradient(circle at 90% 88%,rgba(0,0,0,.32),transparent 50%),repeating-linear-gradient(45deg,rgba(255,255,255,.07) 0 2px,transparent 2px 8px),linear-gradient(135deg,var(--b1),var(--b2));
+ border:3px solid rgba(255,255,255,.42);box-shadow:inset 0 0 0 7px rgba(0,0,0,.18),0 0 48px -8px var(--b2)}
+#bill::before{content:"";position:absolute;height:84%;aspect-ratio:1/1;border-radius:50%;border:2px dashed rgba(255,255,255,.3)}
+.cn{position:absolute;font-family:var(--serif);font-weight:700;font-size:clamp(11px,3.4vw,14px);opacity:.92}
+.tl{left:13px;top:9px}.tr{right:13px;top:9px}.bl{left:13px;bottom:9px}.br{right:13px;bottom:9px}
+.org{position:absolute;top:10px;left:0;right:0;text-align:center;font-size:8px;letter-spacing:1.5px;opacity:.7;font-weight:700}
+.face{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;line-height:1}
+#bn{font-family:var(--serif);font-weight:900;font-variant-numeric:lining-nums;text-shadow:0 3px 0 rgba(0,0,0,.35),0 0 18px rgba(255,255,255,.25)}
+.face i{font-style:normal;font-size:clamp(10px,3vw,13px);letter-spacing:3px;opacity:.85;margin-top:5px}
+@media (max-width:340px){.org{display:none}}
+#cnt{color:var(--dim);font-size:14px}
+footer{padding:8px 16px 16px;display:flex;flex-direction:column;gap:10px}
+.prog{position:relative;height:30px;border-radius:10px;background:var(--card);border:1px solid var(--line);overflow:hidden}
+.prog i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#1b5c3d,#3f9e72);transition:width .2s}
+.prog span{position:relative;display:block;text-align:center;line-height:28px;font-size:13px;font-weight:500}
+#open{height:56px;border:0;border-radius:16px;background:var(--green);color:#04170d;font-size:18px;font-weight:700}
+#open.can{animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(95,211,154,.5)}50%{box-shadow:0 0 0 10px rgba(95,211,154,0)}}
+#shade{position:fixed;inset:0;background:rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .25s;z-index:9}
+#shade.on{opacity:1;pointer-events:auto}
+#sheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:520px;height:74%;background:#0c0c0c;border:1px solid var(--line);border-bottom:0;border-radius:22px 22px 0 0;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom,0px);transform:translateY(110%);transition:transform .28s ease;z-index:10}
+#sheet.open{transform:none}
+.tabs{display:flex;gap:8px;padding:12px 12px 8px}
+.tab{flex:1;padding:11px;border:1px solid var(--line);background:var(--card);color:var(--dim);border-radius:12px;font-weight:700;font-size:15px}
+.tab.on{background:#222;color:var(--text);border-color:#444}
+.x{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:18px}
+.list{flex:1;overflow-y:auto;padding:4px 12px 16px;overscroll-behavior:contain}
+.card{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
+.ic{flex:none;width:44px;height:44px;display:grid;place-items:center;font-size:24px;background:#222;border-radius:12px}
+.tx{flex:1;min-width:0}.tx b{display:block;font-size:15px;font-weight:700}
+.tx span{display:block;color:var(--dim);font-size:12.5px;margin-top:3px;line-height:1.35}
+.buy{flex:none;min-width:104px;padding:11px 10px;border:0;border-radius:12px;background:var(--green);color:#04170d;font-weight:700;font-size:14px}
+.buy:disabled{background:#262626;color:#6c6c6c}
+.bo .buy:not(:disabled){background:var(--gold)}
+.reset{width:100%;margin-top:6px;padding:12px;background:none;border:1px solid var(--line);color:#777;border-radius:12px;font-size:13px}
+.fl{position:fixed;z-index:5;pointer-events:none;font-weight:700;font-size:22px;color:var(--green);text-shadow:0 2px 8px #000;transform:translate(-50%,-50%);animation:rise .8s ease-out forwards}
+.fl.g{color:var(--gold)}
+@keyframes rise{to{transform:translate(-50%,-200%);opacity:0}}
+#win{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:24px}
+.box{background:#141414;border:1px solid #3a3a3a;border-radius:20px;padding:26px;text-align:center;max-width:340px}
+.box h2{font-family:var(--serif);font-size:30px;margin:8px 0;color:var(--gold)}
+.box p{color:#bdbab3;margin:0 0 18px;line-height:1.4}
+</style>
+</head>
+<body>
+<div id="app">
+ <header><div id="money">0 ₽</div><div id="per"></div><div id="chips"></div></header>
+ <main id="stage">
+  <div id="bill"><span class="cn tl"></span><span class="cn tr"></span><span class="cn bl"></span><span class="cn br"></span><small class="org">БИЛЕТ БАНКА КЛИКОВ</small><div class="face"><b id="bn"></b><i>РУБЛЕЙ</i></div></div>
+  <div id="cnt"></div>
+ </main>
+ <footer><div class="prog"><i id="pbar"></i><span id="ptxt"></span></div><button id="open">Апгрейды</button></footer>
+</div>
+<div id="shade"></div>
+<section id="sheet">
+ <div class="tabs"><button class="tab on" id="t1">Улучшения</button><button class="tab" id="t2">Бусты</button><button class="x" id="cl" aria-label="Закрыть">✕</button></div>
+ <div class="list" id="l1"></div>
+ <div class="list" id="l2" hidden></div>
+</section>
+<div id="win" hidden><div class="box"><div style="font-size:54px">🎉</div><h2>Миллион!</h2><p>Твоя купюра дошла до 1 000 000 ₽. Можно копить дальше и закупать бусты.</p><button id="ok" class="buy">Играть дальше</button></div></div>
+
+<script>
+(()=>{
+'use strict';
+const LADDER=[5,10,50,100,200,500,1000,2000,5000,10000,50000,100000,500000,1000000];
+const HUES=[130,25,210,38,172,285,190,235,0,24,330,265,150,48];
+const BOOSTS=[{id:'b2',m:2,min:2,cost:500},{id:'b3',m:3,min:5,cost:2000},{id:'b5',m:5,min:10,cost:5000},{id:'b10',m:10,min:15,cost:25000},{id:'b25',m:25,min:30,cost:150000},{id:'b50',m:50,min:60,cost:500000}];
+const MAXTAP=60,KEY='bill_clicker_v1',LAST=LADDER.length-1;
+const $=id=>document.getElementById(id);
+const fresh=()=>({money:0,taps:0,tapLvl:0,billLvl:0,boosts:{},won:false});
+let S=fresh(),isOpen=false,lastChips='',nf=0;
+try{const r=JSON.parse(localStorage.getItem(KEY)||'null');if(r&&typeof r==='object')Object.assign(S,r)}catch(e){}
+['money','taps','tapLvl','billLvl'].forEach(k=>{if(!(S[k]>=0)||!isFinite(S[k]))S[k]=0});
+S.tapLvl=Math.min(Math.floor(S.tapLvl),MAXTAP);S.billLvl=Math.min(Math.floor(S.billLvl),LAST);
+if(!S.boosts||typeof S.boosts!=='object')S.boosts={};
+
+const fmt=n=>n>=1e15?n.toExponential(2).replace('e+','e'):String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'\u00A0');
+const tf=ms=>{const s=Math.ceil(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),c=String(s%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+c:m+':'+c};
+const TAP=[1];
+const tapBase=l=>{while(TAP.length<=l){const v=TAP[TAP.length-1];TAP.push(v+Math.max(1,Math.floor(v*.25)))}return TAP[l]};
+const tapCost=l=>Math.round(5*Math.pow(1.5,l));
+const set=(el,t)=>{if(el.textContent!==t)el.textContent=t};
+const mult=()=>{const t=Date.now();let m=1;for(const b of BOOSTS)if((S.boosts[b.id]||0)>t)m*=b.m;return m};
+const income=()=>tapBase(S.tapLvl)*mult();
+const dur=b=>b.min<60?b.min+' мин':'1 час';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+const bill=$('bill'),bn=$('bn');
+function skin(flip){
+ const s=fmt(LADDER[S.billLvl]),h=HUES[S.billLvl];
+ bill.style.setProperty('--b1','hsl('+h+',62%,26%)');bill.style.setProperty('--b2','hsl('+h+',66%,50%)');
+ bn.textContent=s;
+ bn.style.fontSize='calc(min(86vw,360px)*'+(s.length<=3?.22:s.length<=5?.17:s.length<=7?.135:.105)+')';
+ bill.querySelectorAll('.cn').forEach(e=>e.textContent=s);
+ if(flip)bill.animate([{transform:'perspective(800px) rotateY(90deg)'},{transform:'perspective(800px) rotateY(0deg)'}],{duration:380,easing:'ease-out'});
+}
+function floater(t,x,y,g){
+ if(nf>24)return;nf++;
+ const e=document.createElement('div');e.className='fl'+(g?' g':'');e.textContent=t;e.style.left=x+'px';e.style.top=y+'px';
+ document.body.appendChild(e);setTimeout(()=>{e.remove();nf--},800);
+}
+function tap(e){
+ const v=income();S.money+=v;S.taps++;
+ floater('+'+fmt(v),e.clientX+(Math.random()-.5)*40,e.clientY-20,mult()>1);
+ bill.animate([{transform:'scale(1) rotate(0deg)'},{transform:'scale(.94) rotate('+((Math.random()-.5)*5)+'deg)'},{transform:'scale(1) rotate(0deg)'}],{duration:130});
+ try{navigator.vibrate&&navigator.vibrate(8)}catch(_){}
+ upd();
+}
+bill.addEventListener('pointerdown',e=>{e.preventDefault();tap(e)});
+bill.addEventListener('contextmenu',e=>e.preventDefault());
+
+function card(ic,title,cls){
+ const el=document.createElement('div');el.className='card '+(cls||'');
+ el.innerHTML='<div class="ic">'+ic+'</div><div class="tx"><b></b><span></span></div><button class="buy"></button>';
+ const o={el,t:el.querySelector('b'),s:el.querySelector('span'),b:el.querySelector('button')};o.t.textContent=title;return o;
+}
+const cT=card('👆',''),cB=card('💵','Улучшить купюру');
+const cBo=BOOSTS.map(b=>{const o=card('⚡','Буст тапов ×'+b.m+' на '+dur(b),'bo');o.def=b;return o});
+const rs=document.createElement('button');rs.className='reset';rs.textContent='Сбросить прогресс';
+$('l1').append(cT.el,cB.el,rs);$('l2').append(...cBo.map(o=>o.el));
+
+cT.b.onclick=()=>{const c=tapCost(S.tapLvl);if(S.tapLvl>=MAXTAP||S.money<c)return;S.money-=c;S.tapLvl++;save();upd()};
+cB.b.onclick=()=>{
+ if(S.billLvl>=LAST)return;const c=LADDER[S.billLvl];if(S.money<c)return;
+ S.money-=c;S.billLvl++;skin(true);
+ if(S.billLvl===LAST&&!S.won){S.won=true;show(false);$('win').hidden=false}
+ save();upd();
+};
+cBo.forEach(o=>o.b.onclick=()=>{
+ const b=o.def;if(S.money<b.cost)return;
+ S.money-=b.cost;const t=Date.now(),e=S.boosts[b.id]||0;S.boosts[b.id]=(e>t?e:t)+b.min*60000;save();upd();
+});
+let rt=0;
+rs.onclick=()=>{
+ if(!rt){rs.textContent='Точно? Нажми ещё раз';rt=setTimeout(()=>{rt=0;rs.textContent='Сбросить прогресс'},3000);return}
+ clearTimeout(rt);rt=0;rs.textContent='Сбросить прогресс';S=fresh();skin(false);save();upd();
+};
+
+function menu(){
+ const tl=S.tapLvl,tm=tl>=MAXTAP,tc=tapCost(tl);
+ set(cT.t,'Сила тапа, ур. '+(tl+1));
+ set(cT.s,tm?'Максимальный уровень':'+'+fmt(tapBase(tl))+' ₽ → +'+fmt(tapBase(tl+1))+' ₽ за тап');
+ set(cT.b,tm?'МАКС':fmt(tc)+' ₽');cT.b.disabled=tm||S.money<tc;
+ const bl=S.billLvl,bm=bl>=LAST,bc=LADDER[bl];
+ set(cB.s,bm?'Достигнут максимум, 1 000 000 ₽':fmt(bc)+' ₽ → '+fmt(LADDER[bl+1])+' ₽. Цена равна номиналу купюры');
+ set(cB.b,bm?'МАКС':fmt(bc)+' ₽');cB.b.disabled=bm||S.money<bc;
+ const t=Date.now();
+ cBo.forEach(o=>{const b=o.def,e=S.boosts[b.id]||0;
+  set(o.s,e>t?'Активен, осталось '+tf(e-t)+'. Покупка продлит буст':'Доход за тап ×'+b.m+' на '+dur(b));
+  set(o.b,fmt(b.cost)+' ₽');o.b.disabled=S.money<b.cost;
+ });
+}
+function canAny(){
+ const m=S.money;
+ return (S.tapLvl<MAXTAP&&m>=tapCost(S.tapLvl))||(S.billLvl<LAST&&m>=LADDER[S.billLvl])||BOOSTS.some(b=>m>=b.cost);
+}
+function upd(){
+ set($('money'),fmt(S.money)+' ₽');
+ const m=mult();
+ set($('per'),'+'+fmt(income())+' ₽ за тап'+(m>1?', буст ×'+m:''));
+ set($('cnt'),'Тапов: '+fmt(S.taps));
+ const t=Date.now();let h='';
+ for(const b of BOOSTS){const e=S.boosts[b.id]||0;if(e>t)h+='<span class="chip"><b>×'+b.m+'</b>'+tf(e-t)+'</span>'}
+ if(h!==lastChips){lastChips=h;$('chips').innerHTML=h}
+ const bl=S.billLvl,mx=bl>=LAST,c=LADDER[bl];
+ $('pbar').style.width=(mx?100:Math.min(100,S.money/c*100))+'%';
+ set($('ptxt'),mx?'Максимальная купюра: 1 000 000 ₽':'До купюры '+fmt(LADDER[bl+1])+' ₽: '+fmt(Math.min(S.money,c))+' из '+fmt(c)+' ₽');
+ $('open').classList.toggle('can',canAny());
+ if(isOpen)menu();
+}
+
+const tb=[$('t1'),$('t2')],ls=[$('l1'),$('l2')];
+const tab=i=>tb.forEach((b,k)=>{b.classList.toggle('on',k===i);ls[k].hidden=k!==i});
+tb[0].onclick=()=>tab(0);tb[1].onclick=()=>tab(1);
+function show(o){isOpen=o;$('sheet').classList.toggle('open',o);$('shade').classList.toggle('on',o);if(o)upd()}
+$('open').onclick=()=>show(true);
+$('cl').onclick=$('shade').onclick=()=>show(false);
+$('ok').onclick=()=>{$('win').hidden=true};
+
+setInterval(upd,250);setInterval(save,4000);
+addEventListener('pagehide',save);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+skin(false);upd();
+})();
+</script>
+</body>
+</html>
